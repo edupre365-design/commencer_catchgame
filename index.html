@@ -494,25 +494,31 @@ function startGame(){
   if(!S.raf) loop();
 }
 
-function spawnFruit(W,H){
-  const r = Math.min(W,H)*0.052;
-  let emo;
+function pickEmo(){
   if(S.catchMode==='single'){
     // 목표 과일이 자주 나오게(60%), 나머지는 방해 과일
-    if(Math.random()<0.6) emo=S.target;
-    else { const others=FRUITS.filter(f=>f!==S.target); emo=others[Math.floor(Math.random()*others.length)]; }
-  }else{
-    emo=FRUITS[Math.floor(Math.random()*FRUITS.length)];
+    if(Math.random()<0.6) return S.target;
+    const others=FRUITS.filter(f=>f!==S.target); return others[Math.floor(Math.random()*others.length)];
   }
-  // 2인용은 좌/우 번갈아 생성 → 양쪽에 골고루(한쪽만 나오는 문제 해결)
-  let x;
-  if(S.numP===2){
+  return FRUITS[Math.floor(Math.random()*FRUITS.length)];
+}
+function spawnFruit(W,H){
+  const r = Math.min(W,H)*0.052;
+  if(S.numP===2 && S.twoMode==='versus'){
+    // 대결: 양쪽에 똑같은 과일을 좌우 대칭으로 동시에 → 완전히 공평한 대결
+    const emo=pickEmo(), sway=rand(0,6.28);
+    const xL=rand(r, W/2 - r), xR=W - xL;
+    S.fruits.push({ x:xL, y:-r, r, emo, caught:false, sway, pop:0 });
+    S.fruits.push({ x:xR, y:-r, r, emo, caught:false, sway, pop:0 });
+  }else if(S.numP===2){
+    // 협동: 좌/우 번갈아 생성 → 양쪽에 골고루
     S.spawnSide = S.spawnSide==='L' ? 'R' : 'L';
-    x = S.spawnSide==='L' ? rand(r, W/2 - r) : rand(W/2 + r, W - r);
+    const x = S.spawnSide==='L' ? rand(r, W/2 - r) : rand(W/2 + r, W - r);
+    S.fruits.push({ x, y:-r, r, emo:pickEmo(), caught:false, sway:rand(0,6.28), pop:0 });
   }else{
-    x = rand(r, W-r);
+    // 혼자: 화면 전체에 무작위
+    S.fruits.push({ x:rand(r, W-r), y:-r, r, emo:pickEmo(), caught:false, sway:rand(0,6.28), pop:0 });
   }
-  S.fruits.push({ x, y:-r, r, emo, caught:false, sway:rand(0,6.28), pop:0 });
 }
 
 /* ---------- 메인 루프 ---------- */

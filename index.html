@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>🍎 떨어지는 과일 잡기 🍊</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --berry:#3a0d3a; --plum:#6b1d63; --tangerine:#ff7a18; --mango:#ffb000;
+    --melon:#ff4d6d; --cream:#fff6e9; --mint:#39d98a; --ink:#2a0820;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    font-family:'Gowun Dodum',sans-serif; color:#33304a;
+    background:
+      radial-gradient(80% 55% at 14% 8%,  #fff6cf 0%, transparent 55%),
+      radial-gradient(85% 60% at 88% 12%, #ffe2ee 0%, transparent 55%),
+      radial-gradient(120% 85% at 50% 118%, #d8f7e8 0%, transparent 60%),
+      linear-gradient(160deg, #eafaf3 0%, #e8f3ff 50%, #fff0e0 100%);
+    overflow:hidden; user-select:none;
+  }
+  h1,h2,h3,.disp{font-family:'Jua',sans-serif; letter-spacing:.5px;}
+  #app{position:fixed; inset:0; display:flex; align-items:center; justify-content:center; z-index:1;}
+
+  /* 둥둥 떠다니는 과일 장식 */
+  #fruitbg{position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden;}
+  #fruitbg span{position:absolute; opacity:.7; filter:drop-shadow(0 6px 10px #2f8ad633);
+    animation:bob 6s ease-in-out infinite;}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(-10deg);}50%{transform:translateY(-26px) rotate(10deg);}}
+
+  .screen{
+    position:absolute; inset:0; display:none; flex-direction:column;
+    align-items:center; justify-content:safe center; gap:18px; padding:24px;
+    text-align:center; animation:fade .35s ease both;
+    overflow-y:auto; -webkit-overflow-scrolling:touch;
+  }
+  .screen.active{display:flex;}
+  @keyframes fade{from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:none;}}
+
+  .title{
+    font-size:clamp(30px,7.5vw,64px); line-height:1.1;
+    background:linear-gradient(90deg,#ff8a2b,var(--melon),#e6186a);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    filter:drop-shadow(0 2px 0 #ffffffcc) drop-shadow(0 8px 16px #ff6f9133);
+  }
+  .sub{font-size:clamp(14px,3.6vw,18px); color:#4a4660; max-width:560px; line-height:1.6;}
+  .sub b{color:#e6186a;}
+
+  /* 인트로 표지 */
+  .cover{
+    display:flex; flex-direction:column; align-items:center; gap:16px;
+    padding:30px 26px; border-radius:34px;
+    background:linear-gradient(180deg,#ffffffe0,#ffffffb0);
+    border:2px solid #ffffff; backdrop-filter:blur(10px);
+    box-shadow:0 20px 50px #ff6f9122, 0 6px 18px #2f8ad622; max-width:600px;
+  }
+  .mascot{font-size:clamp(40px,12vw,80px); line-height:1; display:flex; gap:10px;}
+  .mascot span{display:inline-block; animation:hop 1.4s ease-in-out infinite;}
+  .mascot span:nth-child(2){animation-delay:.18s;}
+  .mascot span:nth-child(3){animation-delay:.36s;}
+  .mascot span:nth-child(4){animation-delay:.54s;}
+  .mascot span:nth-child(5){animation-delay:.72s;}
+  @keyframes hop{0%,100%{transform:translateY(0) scale(1);}40%{transform:translateY(-16px) scale(1.08);}}
+  .titlewrap{animation:tpop 2.4s ease-in-out infinite;}
+  @keyframes tpop{0%,100%{transform:scale(1) rotate(-1deg);}50%{transform:scale(1.03) rotate(1deg);}}
+  .tag{display:inline-block; font-family:'Jua'; font-size:clamp(12px,3.2vw,15px); color:#6a6580;
+    background:#f1f4ff; border:1px solid #dfe6f5; padding:6px 14px; border-radius:999px;}
+  .step{font-family:'Jua'; font-size:clamp(20px,5vw,34px); color:#33304a; text-shadow:0 2px 0 #ffffff;}
+
+  .btn{
+    font-family:'Jua',sans-serif; cursor:pointer; border:none;
+    padding:16px 30px; border-radius:999px; font-size:clamp(18px,4.5vw,24px);
+    color:var(--ink); background:linear-gradient(180deg,var(--mango),var(--tangerine));
+    box-shadow:0 8px 0 #a8430b, 0 12px 24px #00000055;
+    transition:transform .08s ease, box-shadow .08s ease;
+  }
+  .btn:active{transform:translateY(6px); box-shadow:0 2px 0 #a8430b, 0 4px 12px #00000055;}
+  .btn.ghost{background:#ffffff; color:#e06a1a; box-shadow:0 6px 0 #ffd9b0, 0 10px 20px #00000018;}
+  .btn.big{padding:20px 46px;}
+  .btn.lv{display:flex; flex-direction:column; gap:2px; min-width:150px;}
+  .btn.lv small{font-family:'Gowun Dodum'; font-size:13px; color:#3a1500; opacity:.8;}
+  .row{display:flex; gap:14px; flex-wrap:wrap; justify-content:center;}
+
+  .grid{display:grid; grid-template-columns:repeat(5,1fr); gap:12px; max-width:560px; width:100%;}
+  @media(max-width:480px){ .grid{grid-template-columns:repeat(4,1fr);} }
+  .food{
+    aspect-ratio:1; border-radius:20px; cursor:pointer;
+    background:#ffffff12; border:2px solid #ffffff20;
+    display:flex; align-items:center; justify-content:center;
+    font-size:clamp(28px,8vw,46px); transition:transform .1s, border-color .1s, background .1s;
+  }
+  .food:active{transform:scale(.94);}
+  .food.sel{border-color:var(--mango); background:#ffb00033; transform:scale(1.06);
+    box-shadow:0 0 0 4px #ffb00033, 0 8px 22px #00000055;}
+
+  #stage{position:absolute; inset:0; display:none;}
+  #stage.active{display:block;}
+  #cam{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transform:scaleX(-1); opacity:0; pointer-events:none;}
+  #cv{position:absolute; inset:0; width:100%; height:100%;}
+  .hud{position:absolute; top:0; left:0; right:0; padding:14px 18px;
+    display:flex; justify-content:space-between; align-items:flex-start; pointer-events:none;
+    padding-top:max(14px, env(safe-area-inset-top));}
+  .pill{background:#00000055; color:var(--cream); backdrop-filter:blur(8px); border-radius:16px;
+    padding:8px 14px; font-family:'Jua'; font-size:clamp(14px,4vw,20px); border:1px solid #ffffff22;}
+  .pill b{color:var(--mango); font-size:1.25em;}
+  .hud .btn{pointer-events:auto; padding:8px 16px; font-size:14px; box-shadow:0 4px 0 #a8430b;}
+  #targetPill{position:absolute; top:calc(max(14px, env(safe-area-inset-top)) + 52px); left:50%;
+    transform:translateX(-50%); display:none; background:#000000aa;}
+  #hint{position:absolute; left:50%; bottom:26px; transform:translateX(-50%); color:var(--cream);
+    background:#00000066; backdrop-filter:blur(6px); padding:10px 18px; border-radius:14px;
+    font-size:clamp(13px,3.6vw,16px); text-align:center; max-width:90%; transition:opacity .4s;}
+
+  #count{position:absolute; inset:0; display:none; align-items:center; justify-content:center;
+    font-family:'Jua'; font-size:28vw; color:var(--cream); text-shadow:0 0 40px #ff7a18; pointer-events:none;}
+  #count.go{display:flex; animation:pop .6s ease;}
+  @keyframes pop{0%{transform:scale(.3); opacity:0;}50%{transform:scale(1.15); opacity:1;}100%{transform:scale(1); opacity:.0;}}
+
+  #over .boom{font-size:clamp(48px,13vw,100px); animation:wob 1s ease infinite;}
+  @keyframes wob{0%,100%{transform:rotate(-4deg) scale(1);}50%{transform:rotate(4deg) scale(1.06);}}
+  .scorebox{font-family:'Jua'; font-size:clamp(18px,4.6vw,26px);}
+  .scorebox b{color:var(--mango); font-size:1.4em;}
+
+  .loading{font-size:clamp(15px,4vw,20px); opacity:.9;}
+  .spin{width:46px;height:46px;border-radius:50%;border:5px solid #ffffff22;
+    border-top-color:var(--mango); animation:sp 1s linear infinite; margin:8px auto;}
+  @keyframes sp{to{transform:rotate(360deg);}}
+  .err{color:#c0392b; max-width:480px; line-height:1.6; font-size:14px; white-space:pre-line;}
+  .credit{position:absolute; bottom:10px; font-size:11px; opacity:.45; color:#5a5570;}
+
+  /* 가로(낮은 높이) 화면 대응 — 내용이 잘리지 않게 작게 + 필요하면 스크롤 */
+  @media (max-height:520px){
+    .screen{ gap:8px; padding:10px 16px; }
+    .cover{ padding:12px 20px; gap:8px; border-radius:22px; }
+    .mascot{ font-size:clamp(26px,9vh,44px); }
+    .mascot span{ }
+    .title{ font-size:clamp(20px,11vh,40px); }
+    .sub{ font-size:clamp(12px,4.2vh,15px); line-height:1.4; }
+    .step{ font-size:clamp(16px,7vh,26px); }
+    .btn{ padding:10px 22px; font-size:clamp(15px,6vh,20px); }
+    .btn.big{ padding:12px 30px; }
+    .btn.lv{ min-width:120px; }
+    .btn.lv small{ font-size:11px; }
+    .grid{ gap:8px; max-width:460px; }
+    .food{ border-radius:14px; font-size:clamp(20px,8vh,34px); }
+    .tag{ font-size:11px; padding:4px 10px; }
+    .credit{ display:none; }
+  }
+
+  /* 전체화면 버튼 */
+  #fsBtn{
+    position:fixed; top:max(12px, env(safe-area-inset-top)); right:14px; z-index:60;
+    width:46px; height:46px; border-radius:50%; border:2px solid #ffffff;
+    background:rgba(255,255,255,0.88); color:#e06a1a; font-size:20px; line-height:1;
+    display:flex; align-items:center; justify-content:center; cursor:pointer;
+    box-shadow:0 6px 16px #00000026; backdrop-filter:blur(6px);
+  }
+  #fsBtn:active{ transform:scale(.92); }
+  #fsBtn.hide{ display:none; }
+</style>
+</head>
+<body>
+<button id="fsBtn" aria-label="전체화면" title="전체화면">⛶</button>
+<div id="fruitbg"></div>
+<div id="app">
+
+  <!-- INTRO -->
+  <section id="intro" class="screen active">
+    <div class="cover">
+      <div class="mascot"><span>🍎</span><span>🍊</span><span>🍇</span><span>🍓</span><span>🥝</span></div>
+      <div class="titlewrap"><h1 class="title">떨어지는<br>과일 잡기!</h1></div>
+      <p class="sub">하늘에서 쏟아지는 과일을 <b>손으로 척척</b> 잡아요! ✋<br>
+         목표 개수를 다 모으면 <b>성공</b> 🎉</p>
+      <button class="btn big" id="startBtn">🍉 카메라 켜고 시작</button>
+      <span class="tag">📸 카메라는 저장·전송 없이 브라우저 안에서만 처리돼요</span>
+    </div>
+  </section>
+
+  <!-- LOADING -->
+  <section id="loading" class="screen">
+    <div class="spin"></div>
+    <p class="loading" id="loadMsg">✨ 카메라 & 손 인식 AI 준비 중...</p>
+    <p class="err" id="loadErr"></p>
+    <button class="btn ghost" id="retryBtn" style="display:none">다시 시도 🔁</button>
+  </section>
+
+  <!-- PLAYERS -->
+  <section id="players" class="screen">
+    <p class="step">① 인원을 골라요</p>
+    <div class="row">
+      <button class="btn big" data-p="1">👤 혼자하기</button>
+      <button class="btn big ghost" data-p="2">👥 둘이서 하기</button>
+    </div>
+    <p class="sub">둘이서 하기는 화면 <b>왼쪽 / 오른쪽</b>에 한 명씩 서서 같이 즐겨요!</p>
+  </section>
+
+  <!-- TWO-PLAYER MODE (협동 / 대결) -->
+  <section id="twomode" class="screen">
+    <p class="step">🤜🤛 둘이서, 어떻게 할까요?</p>
+    <div class="row">
+      <button class="btn lv" data-tm="coop">🤝 협동 모드<small>둘이 합쳐서 함께 모으기</small></button>
+      <button class="btn lv ghost" data-tm="versus">⚔️ 대결 모드<small>먼저 목표 채우면 승리</small></button>
+    </div>
+    <button class="btn ghost" data-back="players">⬅ 뒤로</button>
+  </section>
+
+  <!-- CATCH MODE -->
+  <section id="catchmode" class="screen">
+    <p class="step">② 잡기 방식을 골라요</p>
+    <div class="row">
+      <button class="btn big" data-cm="free">🌈 자유롭게 잡기</button>
+      <button class="btn big ghost" data-cm="single">🎯 한 가지 과일 잡기</button>
+    </div>
+    <p class="sub">자유롭게 잡기는 <b>아무 과일</b>이나 OK!<br>한 가지 과일 잡기는 <b>정한 과일만</b> 잡아야 점수가 돼요.</p>
+    <button class="btn ghost" id="catchBack">⬅ 뒤로</button>
+  </section>
+
+  <!-- FRUIT PICK (single mode only) -->
+  <section id="fruitpick" class="screen">
+    <p class="step">🎯 어떤 과일만 잡을까요?</p>
+    <div class="grid" id="fruitGrid"></div>
+    <div class="row">
+      <button class="btn ghost" data-back="catchmode">⬅ 뒤로</button>
+      <button class="btn" id="fruitNext">이 과일로! ➡</button>
+    </div>
+  </section>
+
+  <!-- LEVEL -->
+  <section id="level" class="screen">
+    <p class="step">③ 난이도를 골라요</p>
+    <div class="row">
+      <button class="btn lv" data-lv="1">1단계<small>10개 잡기 · 느림</small></button>
+      <button class="btn lv ghost" data-lv="2">2단계<small>20개 잡기 · 보통</small></button>
+      <button class="btn lv ghost" data-lv="3">3단계<small>30개 잡기 · 빠름!</small></button>
+    </div>
+    <button class="btn ghost" id="levelBack">⬅ 뒤로</button>
+  </section>
+
+  <!-- STAGE -->
+  <div id="stage">
+    <video id="cam" playsinline autoplay muted></video>
+    <canvas id="cv"></canvas>
+    <div class="hud">
+      <div class="pill" id="leftHud">잡기 <b id="scoreL">0</b></div>
+      <button class="btn" id="quitBtn">⬅ 나가기</button>
+      <div class="pill" id="rightHud" style="display:none">P2 <b id="scoreR">0</b></div>
+    </div>
+    <div class="pill" id="targetPill"></div>
+    <div id="hint">손을 카메라에 보여주세요! ✋</div>
+    <div id="count"></div>
+  </div>
+
+  <!-- OVER -->
+  <section id="over" class="screen">
+    <div class="boom" id="overBoom">🎉</div>
+    <h2 class="disp" id="overTitle">성공!</h2>
+    <p class="scorebox" id="resultLine"></p>
+    <div class="row">
+      <button class="btn" id="againBtn">한 번 더! 🔁</button>
+      <button class="btn ghost" id="homeBtn">처음으로</button>
+    </div>
+  </section>
+
+  <div class="credit">made with MediaPipe Tasks Vision · 카메라는 로컬에서만 처리됩니다</div>
+</div>
+
+<script type="module">
+/* ======================================================================
+   떨어지는 과일 잡기 — webcam hand-tracking game
+   흐름: intro → loading → players → catchmode →(single이면 fruitpick)→ level → play → over
+   ====================================================================== */
+
+import { HandLandmarker, FilesetResolver }
+  from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10/vision_bundle.mjs";
+
+const WASM_URL  = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10/wasm";
+const MODEL_URL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+
+const FRUITS = ['🍎','🍊','🍋','🍌','🍉','🍇','🍓','🍑','🍒','🥝','🍍','🥭','🫐','🍐'];
+
+// 난이도: target=목표개수, fallRate=초당 떨어지는 비율(화면높이 대비), spawnMs=과일 생성 간격
+const LEVELS = {
+  '1': { target:10, fallRate:0.30, spawnMs:1000, name:'1단계' },
+  '2': { target:20, fallRate:0.46, spawnMs:760,  name:'2단계' },
+  '3': { target:30, fallRate:0.66, spawnMs:560,  name:'3단계' },
+};
+
+const CATCH_R_FACTOR = 0.12; // 손 주변 잡기 반경(화면 짧은변 대비)
+
+// ===== 상태 =====
+const S = {
+  screen:'intro', numP:1, twoMode:'versus', catchMode:'free', target:'🍎',
+  level:LEVELS['1'], running:false, raf:null,
+  fruits:[], particles:[], startMs:0, lastSpawn:0, spawnSide:'R',
+};
+let players=[];
+
+const $ = id => document.getElementById(id);
+function show(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  $('stage').classList.remove('active');
+  if(name==='stage') $('stage').classList.add('active');
+  else $(name).classList.add('active');
+  // 과일 고르는 화면에서는 배경 둥둥 과일 숨김(헷갈리지 않게)
+  $('fruitbg').style.display = (name==='fruitpick') ? 'none' : '';
+  // 게임 중에는 전체화면 버튼 숨김(HUD와 겹치지 않게)
+  $('fsBtn').classList.toggle('hide', name==='stage');
+  S.screen = name;
+}
+
+/* ---------- 전체화면(모바일 안내 얼럿 포함) ---------- */
+function isStandaloneMode(){
+  try{
+    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+        || window.navigator.standalone === true;
+  }catch(e){ return false; }
+}
+function toggleFullscreen(){
+  if(isStandaloneMode()){ alert('이미 전체화면(앱) 모드로 실행 중이에요. 😊'); return; }
+  const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+  if(!fsEl){
+    const el = document.documentElement;
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    const fail = ()=> alert(
+      "이 브라우저는 전체화면을 직접 지원하지 않아요. 📱\n\n"+
+      "아이폰 사파리에서 화면을 꽉 채우려면:\n"+
+      "1) 사파리 아래쪽 공유 버튼(□↑) 누르기\n"+
+      "2) '홈 화면에 추가' 선택\n"+
+      "3) 홈 화면에 생긴 아이콘으로 다시 열기"
+    );
+    if(req){
+      try{ const p=req.call(el); if(p && typeof p.catch==='function') p.catch(fail); }
+      catch(e){ fail(); }
+    }else{ fail(); }
+  }else{
+    const exit = document.exitFullscreen || document.webkitExitFullscreen;
+    if(exit){ try{ exit.call(document); }catch(e){} }
+  }
+}
+document.getElementById('fsBtn').onclick = toggleFullscreen;
+document.addEventListener('fullscreenchange', ()=>{
+  const fs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+  document.getElementById('fsBtn').textContent = fs ? '✕' : '⛶';
+});
+
+/* ---------- 과일 선택(한 가지 모드) ---------- */
+const fruitGrid = $('fruitGrid');
+let pickIdx = 0;
+FRUITS.forEach((emo,i)=>{
+  const d=document.createElement('div');
+  d.className='food'+(i===0?' sel':''); d.textContent=emo;
+  d.onclick=()=>{ pickIdx=i; document.querySelectorAll('#fruitGrid .food').forEach(x=>x.classList.remove('sel')); d.classList.add('sel'); };
+  fruitGrid.appendChild(d);
+});
+
+/* ---------- 배경 둥둥 과일 장식 ---------- */
+(()=>{
+  const bg=$('fruitbg');
+  const deco=['🍎','🍊','🍋','🍌','🍇','🍓','🍒','🥝','🍑','🍍','🫐','🍉'];
+  const spots=[ [6,12,52,0],[88,9,46,.6],[15,76,60,1.2],[82,70,50,.3],
+    [45,16,40,.9],[71,40,38,1.5],[9,46,44,.4],[92,52,40,1.0],
+    [31,62,46,.7],[58,82,42,.2],[49,44,34,1.3],[24,30,34,1.6] ];
+  spots.forEach((s,i)=>{
+    const el=document.createElement('span');
+    el.textContent=deco[i%deco.length];
+    el.style.left=s[0]+'%'; el.style.top=s[1]+'%';
+    el.style.fontSize=s[2]+'px'; el.style.animationDelay=s[3]+'s';
+    el.style.animationDuration=(5+(i%4))+'s';
+    bg.appendChild(el);
+  });
+})();
+
+/* ---------- 카메라 + AI ---------- */
+const video = $('cam');
+let handLandmarker=null, camReady=false, vision=null, curHands=0;
+
+async function setupCamera(){
+  $('loadMsg').textContent='✨ 카메라 권한을 확인하는 중...';
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('nocam');
+  const stream = await navigator.mediaDevices.getUserMedia({
+    video:{ facingMode:'user', width:{ideal:960}, height:{ideal:540} }, audio:false
+  });
+  video.srcObject = stream; await video.play();
+  await new Promise(r=>{ if(video.videoWidth) r(); else video.onloadedmetadata=r; });
+  camReady=true;
+}
+async function createLandmarker(n){
+  if(!vision) vision = await FilesetResolver.forVisionTasks(WASM_URL);
+  const base = { modelAssetPath: MODEL_URL };
+  try{
+    return await HandLandmarker.createFromOptions(vision,
+      { baseOptions:{...base, delegate:"GPU"}, runningMode:"VIDEO", numHands:n });
+  }catch(e){
+    return await HandLandmarker.createFromOptions(vision,
+      { baseOptions:{...base, delegate:"CPU"}, runningMode:"VIDEO", numHands:n });
+  }
+}
+async function setupHands(){
+  $('loadMsg').textContent='✨ 손 인식 AI 모델을 불러오는 중...';
+  handLandmarker = await createLandmarker(2); curHands=2; // 혼자하기 기본(2손) → 가벼움
+}
+// 인원 수에 맞춰 손 개수 조정(2명이면 4손)
+async function ensureHands(n){
+  if(curHands===n || !vision) return;
+  try{
+    const lm = await createLandmarker(n);
+    if(handLandmarker && handLandmarker.close) try{ handLandmarker.close(); }catch(_){}
+    handLandmarker = lm; curHands=n;
+  }catch(e){ /* 실패하면 기존 것 유지 */ }
+}
+async function boot(){
+  show('loading'); $('loadErr').textContent=''; $('retryBtn').style.display='none';
+  try{
+    await setupCamera(); await setupHands(); show('players');
+  }catch(e){
+    let msg='';
+    if(e && (e.name==='NotAllowedError'||e.name==='SecurityError'))
+      msg='카메라 권한이 거부됐어요.\n주소창의 카메라 아이콘에서 "허용"으로 바꾼 뒤 다시 시도해 주세요.';
+    else if(e && (e.name==='NotFoundError'||e.message==='nocam'))
+      msg='카메라를 찾지 못했어요. 웹캠/전면 카메라가 있는지 확인해 주세요.';
+    else if(location.protocol!=='https:' && location.hostname!=='localhost')
+      msg='카메라는 https 주소(또는 localhost)에서만 동작해요.\n지금 주소: '+location.protocol+'//'+location.host;
+    else
+      msg='문제가 생겼어요: '+(e && e.message ? e.message : e)+'\n인터넷 연결을 확인하거나 다시 시도해 주세요.';
+    $('loadErr').textContent=msg; $('loadMsg').textContent='준비 실패 😢'; $('retryBtn').style.display='';
+  }
+}
+
+/* ---------- 캔버스 ---------- */
+const cv=$('cv'), ctx=cv.getContext('2d');
+function fit(){ cv.width=window.innerWidth; cv.height=window.innerHeight; }
+window.addEventListener('resize',fit);
+window.addEventListener('orientationchange',()=>{ fit(); setTimeout(fit,250); setTimeout(fit,600); });
+fit();
+
+const CONN=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],
+[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+
+function palmOf(lm){ const ids=[0,5,9,13,17]; let x=0,y=0; ids.forEach(i=>{x+=lm[i].x;y+=lm[i].y;}); return {x:x/5,y:y/5}; }
+// 카메라를 화면에 'cover'(비율 유지·넘치면 잘림)로 맞추는 변환 + 거울
+function coverParams(W,H){
+  const vw=video.videoWidth||16, vh=video.videoHeight||9;
+  const s=Math.max(W/vw, H/vh), dw=vw*s, dh=vh*s;
+  return { dw, dh, ox:(W-dw)/2, oy:(H-dh)/2 };
+}
+function mapPt(nx,ny,cp){ return { x: cp.ox + (1-nx)*cp.dw, y: cp.oy + ny*cp.dh }; }
+function dist(a,b){ return Math.hypot(a.x-b.x,a.y-b.y); }
+function rand(a,b){ return a+Math.random()*(b-a); }
+
+function makePlayer(side){ return { side, score:0 }; }
+
+/* ---------- 게임 시작 ---------- */
+function startGame(){
+  players = S.numP===2 ? [makePlayer('L'),makePlayer('R')] : [makePlayer('all')];
+  S.fruits=[]; S.particles=[]; S.running=false; S.lastSpawn=performance.now(); S.spawnSide='R';
+  const tg = S.level.target;
+  const coop = S.numP===2 && S.twoMode==='coop';
+
+  if(S.numP===2 && !coop){          // 대결
+    $('leftHud').innerHTML  = `P1 <b id="scoreL">0</b>/${tg}`;
+    $('rightHud').innerHTML = `P2 <b id="scoreR">0</b>/${tg}`;
+    $('rightHud').style.display='';
+    $('hint').textContent='왼쪽 / 오른쪽에서 각자 잡아요! 먼저 채우면 승리 ⚔️';
+  }else if(coop){                   // 협동
+    $('leftHud').innerHTML  = `🤝 함께 <b id="scoreL">0</b>/${tg}`;
+    $('rightHud').style.display='none';
+    $('hint').textContent='둘이 힘을 합쳐 함께 모아요! ✋✋';
+  }else{                            // 혼자
+    $('leftHud').innerHTML  = `잡기 <b id="scoreL">0</b>/${tg}`;
+    $('rightHud').style.display='none';
+    $('hint').textContent='떨어지는 과일을 손으로 잡아요! ✋';
+  }
+  if(S.catchMode==='single'){
+    $('targetPill').style.display=''; $('targetPill').innerHTML = `${S.target} 만 잡기!`;
+  }else{ $('targetPill').style.display='none'; }
+
+  $('hint').style.opacity='1';
+  clearTimeout(startGame._ht); startGame._ht=setTimeout(()=>{ $('hint').style.opacity='0'; },3500);
+
+  show('stage'); fit(); lastT=0;
+
+  // 카운트다운
+  let n=3; const c=$('count'); c.textContent=n; c.className='go';
+  clearInterval(startGame._iv);
+  startGame._iv=setInterval(()=>{
+    n--; if(n<=0){ c.textContent='시작!'; setTimeout(()=>c.className='',500); clearInterval(startGame._iv);
+      S.running=true; S.startMs=performance.now(); S.lastSpawn=S.startMs; }
+    else { c.textContent=n; c.classList.remove('go'); void c.offsetWidth; c.classList.add('go'); }
+  },800);
+
+  if(!S.raf) loop();
+}
+
+function spawnFruit(W,H){
+  const r = Math.min(W,H)*0.052;
+  let emo;
+  if(S.catchMode==='single'){
+    // 목표 과일이 자주 나오게(60%), 나머지는 방해 과일
+    if(Math.random()<0.6) emo=S.target;
+    else { const others=FRUITS.filter(f=>f!==S.target); emo=others[Math.floor(Math.random()*others.length)]; }
+  }else{
+    emo=FRUITS[Math.floor(Math.random()*FRUITS.length)];
+  }
+  // 2인용은 좌/우 번갈아 생성 → 양쪽에 골고루(한쪽만 나오는 문제 해결)
+  let x;
+  if(S.numP===2){
+    S.spawnSide = S.spawnSide==='L' ? 'R' : 'L';
+    x = S.spawnSide==='L' ? rand(r, W/2 - r) : rand(W/2 + r, W - r);
+  }else{
+    x = rand(r, W-r);
+  }
+  S.fruits.push({ x, y:-r, r, emo, caught:false, sway:rand(0,6.28), pop:0 });
+}
+
+/* ---------- 메인 루프 ---------- */
+const DETECT_MS = 66; // 손인식 최대 초당 15회(모바일 부담 ↓)
+let lastT=0, lastDetect=0, latestLandmarks=[];
+function loop(ts){
+  if(S.screen!=='stage'){ S.raf=null; return; }
+  try{
+    if(!lastT) lastT=ts;
+    let dt=(ts-lastT)/1000; lastT=ts; if(!(dt>0)) dt=0; if(dt>0.1) dt=0.1;
+
+    const tnow = performance.now();
+    if(handLandmarker && video.readyState>=2 && tnow-lastDetect>=DETECT_MS){
+      lastDetect=tnow;
+      try{ latestLandmarks = handLandmarker.detectForVideo(video, tnow).landmarks||[]; }
+      catch(e){ /* 인식 한 프레임 건너뜀 */ }
+    }
+
+    const W=cv.width,H=cv.height;
+    const cp = coverParams(W,H); // 카메라 비율 유지(cover) 변환
+    const hands = latestLandmarks.map(lm=>{ const pal=palmOf(lm);
+        return { palm: mapPt(pal.x, pal.y, cp) }; })
+      .filter(h=> isFinite(h.palm.x) && isFinite(h.palm.y)); // 이상한 좌표 제거
+
+    if(S.running) update(dt, hands, W, H);
+    draw(hands, W, H, cp);
+  }catch(err){
+    console.error('loop 오류(무시하고 계속 진행):', err); // 어떤 오류도 루프를 멈추지 않게
+  }
+  S.raf=requestAnimationFrame(loop); // 무슨 일이 있어도 다음 프레임 예약 → 절대 멈추지 않음
+}
+
+function update(dt, hands, W, H){
+  // 과일 생성: 실제 시계 기준(프레임이 느려도 정확히 생성됨)
+  const now = performance.now();
+  if(now - S.lastSpawn >= S.level.spawnMs){ S.lastSpawn = now; spawnFruit(W,H); }
+
+  const fallPx = H * S.level.fallRate;
+  const catchR = Math.min(W,H)*CATCH_R_FACTOR;
+
+  // 과일 이동 + 잡기 판정
+  S.fruits.forEach(f=>{
+    if(f.caught) return;
+    f.y += fallPx*dt;
+    f.x += Math.sin(f.sway + f.y*0.01) * 0.4; // 살짝 흔들흔들
+    if(f.pop>0) f.pop-=dt*4;
+
+    for(const h of hands){
+      if(dist(f, h.palm) < catchR + f.r*0.4){
+        if(S.catchMode==='single' && f.emo!==S.target) continue; // 목표 과일만 잡힘
+        f.caught=true;
+        const scorer = S.numP===1 ? players[0] : (h.palm.x < W/2 ? players[0] : players[1]);
+        scorer.score++;
+        burst(f.x,f.y,f.emo);
+        updateHud();
+        if(S.numP===2 && S.twoMode==='coop'){
+          if(players[0].score + players[1].score >= S.level.target) finish(null); // 협동 성공
+        }else{
+          if(scorer.score >= S.level.target) finish(scorer); // 혼자/대결
+        }
+        break;
+      }
+    }
+  });
+  // 정리(잡힌 것 / 화면 밖)
+  S.fruits = S.fruits.filter(f=> !f.caught && f.y < H + f.r*2);
+
+  // 파티클
+  S.particles.forEach(pt=>{ pt.x+=pt.vx; pt.y+=pt.vy; pt.vy+=0.4; pt.life--; });
+  S.particles=S.particles.filter(pt=>pt.life>0);
+}
+
+function burst(x,y,emo){
+  for(let i=0;i<14;i++){
+    const a=Math.random()*7, s=2+Math.random()*6;
+    S.particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-3,life:22+Math.random()*14,
+      emo:Math.random()<0.5?emo:['✨','⭐','💫','🎉'][i%4]});
+  }
+}
+
+function updateHud(){
+  if(S.numP===2 && S.twoMode==='coop'){
+    if($('scoreL')) $('scoreL').textContent = players[0].score + players[1].score; // 합산
+  }else{
+    if($('scoreL')) $('scoreL').textContent = players[0].score;
+    if(S.numP===2 && $('scoreR')) $('scoreR').textContent = players[1].score;
+  }
+}
+
+/* ---------- 그리기 ---------- */
+function draw(hands, W, H, cp){
+  cp = cp || coverParams(W,H);
+  // 거울 영상 (cover: 비율 유지, 넘치는 부분만 잘림 → 늘어나지 않음)
+  ctx.save(); ctx.clearRect(0,0,W,H); ctx.translate(W,0); ctx.scale(-1,1);
+  if(camReady) ctx.drawImage(video, cp.ox, cp.oy, cp.dw, cp.dh);
+  ctx.restore();
+  ctx.fillStyle='rgba(40,8,32,0.30)'; ctx.fillRect(0,0,W,H);
+
+  // 대결 모드에서만 가운데 선(협동은 한 팀이라 선 없음)
+  if(S.numP===2 && S.twoMode==='versus'){
+    ctx.strokeStyle='rgba(255,255,255,0.18)'; ctx.lineWidth=2; ctx.setLineDash([10,12]);
+    ctx.beginPath(); ctx.moveTo(W/2,0); ctx.lineTo(W/2,H); ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  // 과일
+  S.fruits.forEach(f=>{
+    const sc = 1 + (f.pop>0? f.pop*0.25 : 0);
+    ctx.font=`${f.r*2*sc}px serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
+    if(S.catchMode==='single' && f.emo!==S.target) ctx.globalAlpha=0.55; // 방해 과일은 흐리게
+    ctx.fillText(f.emo, f.x, f.y); ctx.globalAlpha=1;
+  });
+
+  // 손 잡기 영역 (가볍게 원 하나 + 손바닥 점만 — 스켈레톤 제거)
+  const catchR = Math.min(W,H)*CATCH_R_FACTOR;
+  ctx.lineWidth=Math.max(3,W*0.006);
+  hands.forEach(h=>{
+    const col = (S.numP===2 && h.palm.x>=W/2) ? '57,217,138' : '255,176,0';
+    ctx.fillStyle=`rgba(${col},0.18)`; ctx.beginPath(); ctx.arc(h.palm.x,h.palm.y,catchR,0,7); ctx.fill();
+    ctx.strokeStyle=`rgba(${col},0.85)`; ctx.beginPath(); ctx.arc(h.palm.x,h.palm.y,catchR,0,7); ctx.stroke();
+    ctx.fillStyle=`rgba(${col},0.95)`; ctx.beginPath(); ctx.arc(h.palm.x,h.palm.y,catchR*0.12,0,7); ctx.fill();
+  });
+
+  // 파티클
+  S.particles.forEach(pt=>{
+    ctx.globalAlpha=Math.max(0,pt.life/28);
+    ctx.font='24px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(pt.emo, pt.x, pt.y);
+  });
+  ctx.globalAlpha=1;
+
+  // 힌트 표시(손 없을 때만 살짝)
+  if(S.running && hands.length===0) $('hint').style.opacity='1';
+}
+
+/* ---------- 종료 ---------- */
+function finish(winner){
+  if(!S.running) return;
+  S.running=false;
+  const t=((performance.now()-S.startMs)/1000).toFixed(1);
+  if(S.numP===2 && S.twoMode==='coop'){          // 협동 성공
+    const total = players[0].score + players[1].score;
+    $('overBoom').textContent='🤝';
+    $('overTitle').textContent = `함께 성공! 🎉`;
+    $('resultLine').innerHTML = `둘이서 <b>${total}</b>개를 모았어요! (${t}초)`;
+  }else if(S.numP===2){                            // 대결 승리
+    $('overBoom').textContent='🏆';
+    $('overTitle').textContent = (winner.side==='L'?'왼쪽 P1':'오른쪽 P2')+' 승리! 🎉';
+    $('resultLine').innerHTML = `<b>${winner.score}</b>개 먼저 잡았어요! (${t}초)`;
+  }else{                                           // 혼자 성공
+    $('overBoom').textContent='🎉';
+    $('overTitle').textContent = `성공! ${S.level.target}개 다 잡았어요!`;
+    $('resultLine').innerHTML = `걸린 시간 <b>${t}</b>초`;
+  }
+  setTimeout(()=>show('over'),600);
+}
+
+/* ---------- 화면 이동/버튼 ---------- */
+$('startBtn').onclick = boot;
+$('retryBtn').onclick = boot;
+
+document.querySelectorAll('[data-p]').forEach(b=>{
+  b.onclick=()=>{ S.numP=parseInt(b.dataset.p,10); ensureHands(S.numP===2?4:2); show(S.numP===2?'twomode':'catchmode'); };
+});
+document.querySelectorAll('[data-tm]').forEach(b=>{
+  b.onclick=()=>{ S.twoMode=b.dataset.tm; show('catchmode'); };
+});
+$('catchBack').onclick=()=>show(S.numP===2?'twomode':'players');
+document.querySelectorAll('[data-cm]').forEach(b=>{
+  b.onclick=()=>{ S.catchMode=b.dataset.cm; show(S.catchMode==='single'?'fruitpick':'level'); };
+});
+$('fruitNext').onclick=()=>{ S.target=FRUITS[pickIdx]; show('level'); };
+document.querySelectorAll('[data-back]').forEach(b=>{ b.onclick=()=>show(b.dataset.back); });
+$('levelBack').onclick=()=>show(S.catchMode==='single'?'fruitpick':'catchmode');
+document.querySelectorAll('[data-lv]').forEach(b=>{
+  b.onclick=()=>{ S.level=LEVELS[b.dataset.lv]; startGame(); };
+});
+$('quitBtn').onclick=()=>{ S.running=false; S.fruits=[]; S.particles=[]; show('players'); };
+$('againBtn').onclick=()=>startGame();
+$('homeBtn').onclick=()=>show('players');
+</script>
+</body>
+</html>
